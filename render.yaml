@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: alpha-intern
+    runtime: node
+    buildCommand: npm ci && npm run build
+    startCommand: npm run start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NEXT_PUBLIC_APP_NAME
+        value: Alpha Intern
+      - key: NEXT_PUBLIC_USE_MOCK_API
+        value: "true"
