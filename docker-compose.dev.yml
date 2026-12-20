@@ -1,0 +1,78 @@
+services:
+  backend:
+    command: ["python", "manage.py", "runserver", "0.0.0.0:8000"]
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.development
+      DJANGO_DEBUG: "True"
+    develop:
+      watch:
+        - action: sync
+          path: ./backend
+          target: /app
+          ignore:
+            - .venv/
+            - __pycache__/
+            - .pytest_cache/
+            - .ruff_cache/
+            - staticfiles/
+            - entrypoint.sh
+        - action: rebuild
+          path: ./backend/requirements
+
+  celery_worker:
+    develop:
+      watch:
+        - action: sync+restart
+          path: ./backend
+          target: /app
+          ignore:
+            - .venv/
+            - __pycache__/
+            - .pytest_cache/
+            - .ruff_cache/
+            - staticfiles/
+            - entrypoint.sh
+        - action: rebuild
+          path: ./backend/requirements
+
+  celery_beat:
+    develop:
+      watch:
+        - action: sync+restart
+          path: ./backend
+          target: /app
+          ignore:
+            - .venv/
+            - __pycache__/
+            - .pytest_cache/
+            - .ruff_cache/
+            - staticfiles/
+            - entrypoint.sh
+        - action: rebuild
+          path: ./backend/requirements
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      target: dev
+    command: ["npm", "run", "dev", "--", "-H", "0.0.0.0"]
+    environment:
+      HOSTNAME: "0.0.0.0"
+      NODE_ENV: development
+    develop:
+      watch:
+        - action: sync
+          path: ./frontend/src
+          target: /app/src
+        - action: sync
+          path: ./frontend/public
+          target: /app/public
+        - action: sync+restart
+          path: ./frontend/next.config.ts
+          target: /app/next.config.ts
+        - action: sync+restart
+          path: ./frontend/tailwind.config.ts
+          target: /app/tailwind.config.ts
+        - action: rebuild
+          path: ./frontend/package.json
