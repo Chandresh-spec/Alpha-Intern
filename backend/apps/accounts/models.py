@@ -4,7 +4,7 @@ import uuid
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
-from django.core.exceptions import ValidationError
+from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.db import models
 from django.utils import timezone as dj_timezone
 from phonenumber_field.modelfields import PhoneNumberField
@@ -26,13 +26,13 @@ class UserManager(BaseUserManager):
             return ""
         return cls.normalize_email(email).strip().lower()
 
-    def create_user(self, email: str, full_name: str, password: str | None = None, **extra_fields):
+    def create_user(self, email: str, password: str | None = None, **extra_fields):
         if not email:
             raise ValueError("Email address is required.")
         normalized_email = self.normalize_email_address(email)
         extra_fields.setdefault("role", User.Role.STUDENT)
         extra_fields.setdefault("account_status", User.AccountStatus.ACTIVE)
-        user = self.model(email=normalized_email, full_name=full_name.strip(), **extra_fields)
+        user = self.model(email=normalized_email, **extra_fields)
         if password:
             user.set_password(password)
         else:
@@ -43,7 +43,6 @@ class UserManager(BaseUserManager):
     def create_superuser(
         self,
         email: str,
-        full_name: str = "Super Admin",
         password: str | None = None,
         **extra_fields,
     ):
@@ -58,7 +57,7 @@ class UserManager(BaseUserManager):
             raise ValueError("Superuser must have is_staff=True.")
         if extra_fields.get("is_superuser") is not True:
             raise ValueError("Superuser must have is_superuser=True.")
-        return self.create_user(email=email, full_name=full_name, password=password, **extra_fields)
+        return self.create_user(email=email, password=password, **extra_fields)
 
 
 class User(AbstractBaseUser, PermissionsMixin):
@@ -77,11 +76,8 @@ class User(AbstractBaseUser, PermissionsMixin):
         SUSPENDED = "SUSPENDED", "Suspended"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    full_name = models.CharField(max_length=150)
     email = models.EmailField(unique=True, max_length=255)
-    phone_number = PhoneNumberField(blank=True, null=True)
     is_email_verified = models.BooleanField(default=False)
-    is_phone_verified = models.BooleanField(default=False)
     account_status = models.CharField(
         max_length=20,
         choices=AccountStatus.choices,
@@ -98,15 +94,6 @@ class User(AbstractBaseUser, PermissionsMixin):
         default=False,
         help_text="Grants content managers permission to publish/unpublish learning content.",
     )
-    timezone = models.CharField(
-        max_length=64,
-        default="Asia/Kolkata",
-        validators=[validate_timezone_name],
-    )
-    bio = models.TextField(blank=True, max_length=500)
-    target_role = models.CharField(max_length=120, blank=True)
-    college = models.CharField(max_length=150, blank=True)
-    graduation_year = models.PositiveSmallIntegerField(null=True, blank=True)
 
     is_staff = models.BooleanField(default=False)
     is_active = models.BooleanField(default=True)
@@ -118,7 +105,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     objects = UserManager()
 
     USERNAME_FIELD = "email"
-    REQUIRED_FIELDS = ["full_name"]
+    REQUIRED_FIELDS: list[str] = []
 
     class Meta:
         ordering = ["-created_at"]
@@ -151,6 +138,15 @@ class User(AbstractBaseUser, PermissionsMixin):
             or self.is_superuser
         )
 
+    def get_display_name(self) -> str:
+        try:
+            name = self.profile.full_name
+            if name:
+                return name
+        except ObjectDoesNotExist:
+            pass
+        return self.email
+
     def save(self, *args, **kwargs):
         self.email = UserManager.normalize_email_address(self.email)
         self.is_active = self.account_status == self.AccountStatus.ACTIVE
@@ -164,4 +160,90 @@ class User(AbstractBaseUser, PermissionsMixin):
         return super().save(*args, **kwargs)
 
     def __str__(self) -> str:
-        return f"{self.full_name} <{self.email}>"
+        return self.email
+
+
+class UserProfile(models.Model):
+    """Normalized personal profile details separated from authentication credentials."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE,
+        related_name="profile",
+    )
+    first_name = models.CharField(max_length=75, blank=True)
+    last_name = models.CharField(max_length=75, blank=True)
+    phone_number = PhoneNumberField(blank=True, null=True)
+    is_phone_verified = models.BooleanField(default=False)
+    timezone = models.CharField(
+        max_length=64,
+        default="Asia/Kolkata",
+        validators=[validate_timezone_name],
+    )
+    bio = models.TextField(blank=True, max_length=500)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "User Profile"
+        verbose_name_plural = "User Profiles"
+
+    @property
+    def full_name(self) -> str:
+        return f"{self.first_name} {self.last_name}".strip()
+
+    def __str__(self) -> str:
+        return f"Profile<{self.user.email}>"
+
+
+class StudentProfile(models.Model):
+    """Normalized student-specific academic and placement preparation details."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE,
+        related_name="student_profile",
+    )
+    target_role = models.CharField(max_length=120, blank=True)
+    college = models.CharField(max_length=150, blank=True)
+    current_education = models.CharField(max_length=120, blank=True)
+    degree_branch = models.CharField(max_length=120, blank=True)
+    graduation_year = models.PositiveSmallIntegerField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Student Profile"
+        verbose_name_plural = "Student Profiles"
+        indexes = [
+            models.Index(fields=["graduation_year"]),
+        ]
+
+    def __str__(self) -> str:
+        return f"StudentProfile<{self.user.email}>"
+
+
+class UserAddress(models.Model):
+    """Normalized address details separated from core User and academic records."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE,
+        related_name="address_info",
+    )
+    address = models.CharField(max_length=255, blank=True)
+    city = models.CharField(max_length=80, blank=True)
+    state = models.CharField(max_length=80, blank=True)
+    pincode = models.CharField(max_length=20, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "User Address"
+        verbose_name_plural = "User Addresses"
+
+    def __str__(self) -> str:
+        return f"Address<{self.user.email}>"

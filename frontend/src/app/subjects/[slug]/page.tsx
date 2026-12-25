@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -24,6 +25,7 @@ import {
   X,
 } from "lucide-react";
 import { learningService } from "@/services/learning";
+import { getCourseThumbnail } from "@/lib/temp-course-images";
 import { useCurrentUser } from "@/hooks/useAuth";
 import { isSafeHttpUrl, cn } from "@/lib/utils";
 import { useToast } from "@/providers/AppProviders";
@@ -211,6 +213,7 @@ export default function SubjectSheetPage() {
   }
 
   const { subject, stats } = data;
+  const courseThumbnail = getCourseThumbnail(subject.slug, subject.thumbnail_url);
 
   return (
     <div className="mx-auto max-w-[1360px] space-y-6">
@@ -230,16 +233,30 @@ export default function SubjectSheetPage() {
       </nav>
 
       {/* Title */}
-      <div className="flex items-start gap-3">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-[#5B4EF5] dark:bg-indigo-950/60">
-          <Code2 className="h-6 w-6" />
-        </span>
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-            {subject.title} Learning Sheet
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">{subject.description}</p>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-start gap-3">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-[#5B4EF5] dark:bg-indigo-950/60">
+            <Code2 className="h-6 w-6" />
+          </span>
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+              {subject.title} Learning Sheet
+            </h1>
+            <p className="mt-1 text-sm text-muted-foreground">{subject.description}</p>
+          </div>
         </div>
+        {courseThumbnail && (
+          <div className="relative aspect-video w-full shrink-0 overflow-hidden rounded-xl border bg-slate-100 shadow-sm sm:w-52 dark:bg-slate-800">
+            <Image
+              src={courseThumbnail}
+              alt={subject.title}
+              fill
+              unoptimized
+              sizes="(max-width: 640px) 100vw, 208px"
+              className="object-cover object-center"
+            />
+          </div>
+        )}
       </div>
 
       {/* Progress Strip */}

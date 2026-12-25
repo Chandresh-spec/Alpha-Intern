@@ -1,34 +1,164 @@
 """Business services for account profile and admin user governance."""
 
-from django.contrib.auth.models import Group
+from django.contrib.auth.models import Group, Permission
 from django.db import transaction
 
-from apps.accounts.models import User
+from apps.accounts.models import StudentProfile, User, UserAddress, UserProfile
 from apps.audit.models import AuditLog
 from apps.audit.services import record_audit_event
+
+ROLE_GROUP_MAP = {
+    User.Role.STUDENT: "Student",
+    User.Role.CONTENT_MANAGER: "Content Manager",
+    User.Role.ADMIN: "Admin",
+    User.Role.SUPER_ADMIN: "Super Admin",
+}
+
+PROFILE_FIELDS = ("first_name", "last_name", "phone_number", "timezone", "bio")
+STUDENT_PROFILE_FIELDS = (
+    "target_role",
+    "college",
+    "current_education",
+    "degree_branch",
+    "graduation_year",
+)
+ADDRESS_FIELDS = ("address", "city", "state", "pincode")
+
+_STUDENT_PERMS = [
+    ("learning", "view_subject"),
+    ("learning", "view_topic"),
+    ("learning", "view_learningsheet"),
+    ("learning", "view_resource"),
+    ("roadmaps", "view_roadmap"),
+    ("roadmaps", "view_roadmapstep"),
+]
+
+_CONTENT_EDITOR_PERMS = _STUDENT_PERMS + [
+    ("learning", "add_subject"),
+    ("learning", "change_subject"),
+    ("learning", "add_topic"),
+    ("learning", "change_topic"),
+    ("learning", "add_learningsheet"),
+    ("learning", "change_learningsheet"),
+    ("learning", "add_resource"),
+    ("learning", "change_resource"),
+    ("roadmaps", "add_roadmap"),
+    ("roadmaps", "change_roadmap"),
+    ("roadmaps", "add_roadmapstep"),
+    ("roadmaps", "change_roadmapstep"),
+]
+
+_ADMIN_EXTRA_PERMS = [
+    ("learning", "can_publish_content"),
+    ("learning", "delete_subject"),
+    ("learning", "delete_topic"),
+    ("learning", "delete_learningsheet"),
+    ("learning", "delete_resource"),
+    ("roadmaps", "delete_roadmap"),
+    ("roadmaps", "delete_roadmapstep"),
+    ("accounts", "view_user"),
+    ("accounts", "change_user"),
+    ("accounts", "view_userprofile"),
+    ("accounts", "change_userprofile"),
+    ("accounts", "view_studentprofile"),
+    ("accounts", "change_studentprofile"),
+    ("accounts", "view_useraddress"),
+    ("accounts", "change_useraddress"),
+]
+
+
+def _resolve_permissions(specs: list[tuple[str, str]]) -> list[Permission]:
+    perms: list[Permission] = []
+    for app_label, codename in specs:
+        perm = Permission.objects.filter(
+            content_type__app_label=app_label,
+            codename=codename,
+        ).first()
+        if perm:
+            perms.append(perm)
+    return perms
+
+
+def ensure_role_groups_and_permissions() -> dict[str, Group]:
+    """Idempotently create RBAC Django Groups and attach baseline permissions."""
+    groups: dict[str, Group] = {}
+    for group_name in ROLE_GROUP_MAP.values():
+        group, _ = Group.objects.get_or_create(name=group_name)
+        groups[group_name] = group
+
+    student_perms = _resolve_permissions(_STUDENT_PERMS)
+    if student_perms:
+        groups["Student"].permissions.set(student_perms)
+
+    cm_perms = _resolve_permissions(_CONTENT_EDITOR_PERMS)
+    if cm_perms:
+        groups["Content Manager"].permissions.set(cm_perms)
+
+    admin_perms = _resolve_permissions(_CONTENT_EDITOR_PERMS + _ADMIN_EXTRA_PERMS)
+    if admin_perms:
+        groups["Admin"].permissions.set(admin_perms)
+
+    all_perms = list(Permission.objects.all())
+    if all_perms:
+        groups["Super Admin"].permissions.set(all_perms)
+
+    return groups
 
 
 def sync_user_role_group(user: User) -> None:
     """Synchronize user's role with Django Groups for admin/permission introspection."""
-    role_group_map = {
-        User.Role.STUDENT: "Student",
-        User.Role.CONTENT_MANAGER: "Content Manager",
-        User.Role.ADMIN: "Admin",
-        User.Role.SUPER_ADMIN: "Super Admin",
-    }
-    group_name = role_group_map.get(user.role)
+    group_name = ROLE_GROUP_MAP.get(user.role)
     if not group_name:
         return
-    group, _ = Group.objects.get_or_create(name=group_name)
+    group, created = Group.objects.get_or_create(name=group_name)
+    if created or not group.permissions.exists():
+        ensure_role_groups_and_permissions()
     user.groups.set([group])
+
+
+def sync_user_related_profiles(
+    user: User,
+    *,
+    profile_data: dict | None = None,
+    student_data: dict | None = None,
+    address_data: dict | None = None,
+) -> None:
+    """Create or update normalized 1:1 profile rows without duplicates."""
+    if profile_data is not None:
+        UserProfile.objects.update_or_create(user=user, defaults=profile_data)
+    if student_data is not None:
+        StudentProfile.objects.update_or_create(user=user, defaults=student_data)
+    if address_data is not None:
+        UserAddress.objects.update_or_create(user=user, defaults=address_data)
 
 
 @transaction.atomic
 def update_user_profile(user: User, validated_data: dict) -> User:
+    profile_data: dict = {}
+    student_data: dict = {}
+    address_data: dict = {}
+
     for field, value in validated_data.items():
-        setattr(user, field, value)
-    user.save()
-    return user
+        if field == "full_name":
+            if "first_name" not in validated_data and "last_name" not in validated_data:
+                parts = str(value).strip().split(" ", 1) if value else ["", ""]
+                profile_data["first_name"] = parts[0][:75]
+                profile_data["last_name"] = parts[1][:75] if len(parts) > 1 else ""
+        elif field in PROFILE_FIELDS:
+            profile_data[field] = value
+        elif field in STUDENT_PROFILE_FIELDS:
+            student_data[field] = value
+        elif field in ADDRESS_FIELDS:
+            address_data[field] = value
+
+    if profile_data:
+        UserProfile.objects.update_or_create(user=user, defaults=profile_data)
+    if student_data:
+        StudentProfile.objects.update_or_create(user=user, defaults=student_data)
+    if address_data:
+        UserAddress.objects.update_or_create(user=user, defaults=address_data)
+
+    return User.objects.select_related("profile", "student_profile", "address_info").get(pk=user.pk)
 
 
 @transaction.atomic

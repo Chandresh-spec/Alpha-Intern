@@ -251,3 +251,173 @@ def test_base_password_hashers_import_cleanly():
 
     hashers = [import_string(path)() for path in base_settings.PASSWORD_HASHERS]
     assert hashers[0].algorithm == "argon2"
+
+
+@pytest.mark.django_db
+def test_three_step_email_first_registration_and_token_replay_prevention(api_client):
+    # Step 1: Send OTP to email
+    send_res = api_client.post(
+        "/api/v1/auth/register/send-otp/",
+        {"email": "Sneha.Verma@College.EDU"},
+        format="json",
+    )
+    assert send_res.status_code == 200
+    otp_code = _extract_otp_from_mail()
+
+    # Wrong OTP fails
+    bad_verify = api_client.post(
+        "/api/v1/auth/register/verify-otp/",
+        {"email": "sneha.verma@college.edu", "otp": "000000" if otp_code != "000000" else "111111"},
+        format="json",
+    )
+    assert bad_verify.status_code == 400
+
+    # Step 2: Verify OTP -> returns single-use verification_token
+    verify_res = api_client.post(
+        "/api/v1/auth/register/verify-otp/",
+        {"email": "sneha.verma@college.edu", "otp": otp_code},
+        format="json",
+    )
+    assert verify_res.status_code == 200
+    token = verify_res.json()["verification_token"]
+    assert token
+
+    # Cannot complete without valid token (and invalid submission preserves valid token!)
+    bad_complete = api_client.post(
+        "/api/v1/auth/register/complete/",
+        {
+            "email": "sneha.verma@college.edu",
+            "verification_token": "tampered-token",
+            "first_name": "Sneha",
+            "last_name": "Verma",
+            "college": "NIT Surathkal",
+            "current_education": "B.Tech / B.E.",
+            "degree_branch": "CSE",
+            "graduation_year": 2027,
+            "target_role": "SDE-1",
+            "address": "Hostel Block B",
+            "city": "Mangaluru",
+            "state": "Karnataka",
+            "pincode": "575025",
+            "password": "StrongPassword123!",
+        },
+        format="json",
+    )
+    assert bad_complete.status_code == 400
+
+    # Weak password validation failure should NOT consume the valid verification token
+    weak_pw_complete = api_client.post(
+        "/api/v1/auth/register/complete/",
+        {
+            "email": "sneha.verma@college.edu",
+            "verification_token": token,
+            "first_name": "Sneha",
+            "last_name": "Verma",
+            "phone_number": "9876543210",
+            "college": "NIT Surathkal",
+            "current_education": "B.Tech / B.E.",
+            "degree_branch": "CSE",
+            "graduation_year": 2027,
+            "target_role": "SDE-1",
+            "address": "Hostel Block B",
+            "city": "Mangaluru",
+            "state": "Karnataka",
+            "pincode": "575025",
+            "password": "password123",
+        },
+        format="json",
+    )
+    assert weak_pw_complete.status_code == 400
+
+    # Step 3: Complete registration with 10-digit Indian phone & academic/address details
+    complete_res = api_client.post(
+        "/api/v1/auth/register/complete/",
+        {
+            "email": "sneha.verma@college.edu",
+            "verification_token": token,
+            "first_name": "Sneha",
+            "last_name": "Verma",
+            "phone_number": "9876543210",
+            "college": "NIT Surathkal",
+            "current_education": "B.Tech / B.E.",
+            "degree_branch": "Computer Science & Engineering",
+            "graduation_year": 2027,
+            "target_role": "SDE-1",
+            "address": "Hostel Block B",
+            "city": "Mangaluru",
+            "state": "Karnataka",
+            "pincode": "575025",
+            "password": "StrongPassword123!",
+        },
+        format="json",
+    )
+    assert complete_res.status_code == 201
+    assert "alpha_access" in complete_res.cookies
+    user = User.objects.select_related("profile", "student_profile", "address_info").get(
+        email="sneha.verma@college.edu"
+    )
+    assert user.is_email_verified is True
+    assert str(user.profile.phone_number) == "+919876543210"
+    assert user.profile.first_name == "Sneha"
+    assert user.profile.last_name == "Verma"
+    assert user.profile.full_name == "Sneha Verma"
+    assert user.student_profile.college == "NIT Surathkal"
+    assert user.student_profile.current_education == "B.Tech / B.E."
+    assert user.address_info.city == "Mangaluru"
+
+    # Reusing already-verified email for Step 1 fails cleanly
+    dup_res = api_client.post(
+        "/api/v1/auth/register/send-otp/",
+        {"email": "sneha.verma@college.edu"},
+        format="json",
+    )
+    assert dup_res.status_code == 400
+
+
+@pytest.mark.django_db
+def test_email_otp_login_and_missing_email_message(api_client, make_user):
+    # Unknown email returns explicit message asking user to register first
+    missing_res = api_client.post(
+        "/api/v1/auth/login/send-otp/",
+        {"email": "nobody@example.com"},
+        format="json",
+    )
+    assert missing_res.status_code == 404
+    assert missing_res.json()["error"]["message"] == "Email not found. Please register first."
+
+    # Existing verified user can request OTP and sign in
+    make_user(email="otplogin@example.com", is_email_verified=True)
+    send_res = api_client.post(
+        "/api/v1/auth/login/send-otp/",
+        {"email": "otplogin@example.com"},
+        format="json",
+    )
+    assert send_res.status_code == 200
+    otp_code = _extract_otp_from_mail()
+
+    bad_verify = api_client.post(
+        "/api/v1/auth/login/verify-otp/",
+        {
+            "email": "otplogin@example.com",
+            "otp": "000000" if otp_code != "000000" else "111111",
+        },
+        format="json",
+    )
+    assert bad_verify.status_code == 401
+
+    ok_verify = api_client.post(
+        "/api/v1/auth/login/verify-otp/",
+        {"email": "otplogin@example.com", "otp": otp_code},
+        format="json",
+    )
+    assert ok_verify.status_code == 200
+    assert ok_verify.json()["user"]["email"] == "otplogin@example.com"
+    assert "alpha_access" in ok_verify.cookies
+
+    # Replaying consumed login OTP fails
+    replay = api_client.post(
+        "/api/v1/auth/login/verify-otp/",
+        {"email": "otplogin@example.com", "otp": otp_code},
+        format="json",
+    )
+    assert replay.status_code == 401

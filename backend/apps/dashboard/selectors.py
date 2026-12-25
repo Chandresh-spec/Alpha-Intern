@@ -44,9 +44,12 @@ def get_student_dashboard_payload(*, user) -> dict:
             for s in subjects
         ]
 
+        student_obj = User.objects.select_related("profile", "student_profile", "address_info").get(
+            pk=user.pk
+        )
         return {
             "welcome_message": "Welcome to your complete placement preparation journey.",
-            "student": UserProfileSerializer(user).data,
+            "student": UserProfileSerializer(student_obj).data,
             "continue_learning": get_continue_learning_items(user=user, limit=5),
             "progress": progress,
             "subjects": enriched_subjects,

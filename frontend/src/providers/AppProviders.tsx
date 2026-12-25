@@ -3,6 +3,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ApiError } from "@/lib/api-client";
+import { LoginModal } from "@/components/auth/LoginModal";
 
 interface ToastItem {
   id: string;
@@ -40,6 +41,22 @@ export function useTheme() {
   return ctx;
 }
 
+interface LoginModalContextValue {
+  isOpen: boolean;
+  openLoginModal: () => void;
+  closeLoginModal: () => void;
+}
+
+const LoginModalContext = createContext<LoginModalContextValue | null>(null);
+
+export function useLoginModal() {
+  const ctx = useContext(LoginModalContext);
+  if (!ctx) {
+    throw new Error("useLoginModal must be used within AppProviders");
+  }
+  return ctx;
+}
+
 export function AppProviders({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(
     () =>
@@ -64,6 +81,10 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
 
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [theme, setTheme] = useState<"light" | "dark">("light");
+  const [loginModalOpen, setLoginModalOpen] = useState(false);
+
+  const openLoginModal = useCallback(() => setLoginModalOpen(true), []);
+  const closeLoginModal = useCallback(() => setLoginModalOpen(false), []);
 
   useEffect(() => {
     const saved = typeof window !== "undefined" ? window.localStorage.getItem("alpha_theme") : null;
@@ -93,7 +114,18 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     <QueryClientProvider client={queryClient}>
       <ThemeContext.Provider value={{ theme, toggleTheme }}>
         <ToastContext.Provider value={{ toast }}>
-          {children}
+          <LoginModalContext.Provider
+            value={{ isOpen: loginModalOpen, openLoginModal, closeLoginModal }}
+          >
+            {children}
+            <LoginModal
+              open={loginModalOpen}
+              onClose={closeLoginModal}
+              onSuccess={() =>
+                toast({ title: "Welcome back!", description: "You are now signed in.", variant: "success" })
+              }
+            />
+          </LoginModalContext.Provider>
           <div className="fixed bottom-4 right-4 z-50 flex max-w-sm flex-col gap-2">
             {toasts.map((t) => (
               <div

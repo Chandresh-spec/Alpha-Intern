@@ -16,6 +16,7 @@ logger = logging.getLogger(__name__)
 
 PURPOSE_EMAIL_VERIFY = "email_verify"
 PURPOSE_PASSWORD_RESET = "password_reset"  # noqa: S105
+PURPOSE_LOGIN = "login"
 
 ISSUE_OTP_LUA = """
 local otp_key = KEYS[1]
@@ -173,4 +174,79 @@ def verify_otp(purpose: str, email: str, otp_code: str) -> OTPVerifyResult:
         return OTPVerifyResult(verified=ok, reason=reason, attempts_remaining=remaining)
     except RedisError as exc:
         logger.error("Security Redis unavailable during OTP verification: %s", exc)
+        raise SecurityBackendUnavailable() from exc
+
+
+CONSUME_REG_VERIFIED_LUA = """
+local reg_token_key = KEYS[1]
+local expected_hash = ARGV[1]
+
+local stored_hash = redis.call('GET', reg_token_key)
+if not stored_hash then
+    return 0
+end
+
+if stored_hash == expected_hash then
+    redis.call('DEL', reg_token_key)
+    return 1
+end
+
+return 0
+"""
+
+
+def _reg_token_key(email: str) -> str:
+    return f"alpha:v1:reg_verified:{hash_identifier(email)}"
+
+
+def _compute_reg_token_hmac(email: str, token: str) -> str:
+    normalized_email = email.strip().lower()
+    message = f"reg_verified:{normalized_email}:{token}".encode()
+    secret = settings.OTP_HMAC_SECRET.encode("utf-8")
+    return hmac.new(secret, message, hashlib.sha256).hexdigest()
+
+
+def issue_registration_token(email: str, ttl_seconds: int = 900) -> str:
+    """Issue a short-lived single-use token proving email OTP was verified prior to profile creation."""
+    token = secrets.token_urlsafe(32)
+    token_hash = _compute_reg_token_hmac(email, token)
+    key = _reg_token_key(email)
+    try:
+        client = get_security_redis()
+        client.set(key, token_hash, ex=ttl_seconds)
+        return token
+    except RedisError as exc:
+        logger.error("Security Redis unavailable during registration token issuance: %s", exc)
+        raise SecurityBackendUnavailable() from exc
+
+
+def verify_registration_token(email: str, token: str) -> bool:
+    """Check without consuming whether a registration token matches Redis."""
+    if not token:
+        return False
+    expected_hash = _compute_reg_token_hmac(email, token.strip())
+    key = _reg_token_key(email)
+    try:
+        client = get_security_redis()
+        raw = client.get(key)
+        if not raw:
+            return False
+        stored = raw.decode("utf-8") if isinstance(raw, bytes) else str(raw)
+        return hmac.compare_digest(stored, expected_hash)
+    except RedisError as exc:
+        logger.error("Security Redis unavailable during registration token check: %s", exc)
+        raise SecurityBackendUnavailable() from exc
+
+
+def consume_registration_token(email: str, token: str) -> bool:
+    """Atomically verify and consume a prior-email-verification registration token."""
+    if not token:
+        return False
+    expected_hash = _compute_reg_token_hmac(email, token.strip())
+    key = _reg_token_key(email)
+    try:
+        client = get_security_redis()
+        return bool(int(client.eval(CONSUME_REG_VERIFIED_LUA, 1, key, expected_hash)))
+    except RedisError as exc:
+        logger.error("Security Redis unavailable during registration token consumption: %s", exc)
         raise SecurityBackendUnavailable() from exc

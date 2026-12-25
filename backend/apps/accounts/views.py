@@ -31,10 +31,12 @@ class MeProfileView(generics.RetrieveUpdateDestroyAPIView):
     serializer_class = UserProfileSerializer
 
     def get_object(self):
-        return self.request.user
+        return User.objects.select_related("profile", "student_profile", "address_info").get(
+            pk=self.request.user.pk
+        )
 
     def perform_update(self, serializer):
-        update_user_profile(self.request.user, serializer.validated_data)
+        serializer.instance = update_user_profile(self.request.user, serializer.validated_data)
 
     def destroy(self, request, *args, **kwargs):
         deactivate_own_account(request.user, request=request)
@@ -55,12 +57,18 @@ class AdminUserViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = AdminUserListSerializer
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_fields = ["account_status", "role", "is_email_verified"]
-    search_fields = ["full_name", "email", "college", "target_role"]
-    ordering_fields = ["created_at", "last_login", "full_name"]
+    search_fields = [
+        "email",
+        "profile__first_name",
+        "profile__last_name",
+        "student_profile__college",
+        "student_profile__target_role",
+    ]
+    ordering_fields = ["created_at", "last_login"]
     ordering = ["-created_at"]
 
     def get_queryset(self):
-        return User.objects.all()
+        return User.objects.select_related("profile", "student_profile", "address_info").all()
 
     @action(detail=True, methods=["post"], url_path="status")
     def set_status(self, request, pk=None):
@@ -116,7 +124,7 @@ class AdminUserViewSet(viewsets.ReadOnlyModelViewSet):
         target_user = self.get_object()
         logs = (
             AuditLog.objects.filter(actor=target_user)
-            .select_related("actor")
+            .select_related("actor", "actor__profile")
             .order_by("-created_at")[:50]
         )
         return Response(AuditLogSerializer(logs, many=True).data)

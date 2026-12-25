@@ -7,6 +7,8 @@ export type Difficulty = "EASY" | "MEDIUM" | "HARD" | "NA";
 export interface UserProfile {
   id: string;
   full_name: string;
+  first_name: string;
+  last_name: string;
   email: string;
   phone_number: string | null;
   is_email_verified: boolean;
@@ -18,7 +20,13 @@ export interface UserProfile {
   bio: string;
   target_role: string;
   college: string;
+  current_education: string;
+  degree_branch: string;
   graduation_year: number | null;
+  address: string;
+  city: string;
+  state: string;
+  pincode: string;
   date_joined: string;
   last_login: string | null;
 }

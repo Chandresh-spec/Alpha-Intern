@@ -27,7 +27,7 @@ class AdminAuditLogListView(generics.ListAPIView):
     search_fields = ["action", "target_object_id", "request_id", "actor__email"]
 
     def get_queryset(self):
-        qs = AuditLog.objects.select_related("actor").all()
+        qs = AuditLog.objects.select_related("actor", "actor__profile").all()
         date_from = self.request.query_params.get("date_from")
         date_to = self.request.query_params.get("date_to")
         if date_from:

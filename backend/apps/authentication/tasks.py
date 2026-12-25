@@ -7,7 +7,7 @@ from django.utils import timezone
 
 from apps.authentication.email_provider import get_email_provider
 from apps.authentication.models import RotatedRefreshToken, UserSession
-from apps.authentication.otp import PURPOSE_PASSWORD_RESET
+from apps.authentication.otp import PURPOSE_LOGIN, PURPOSE_PASSWORD_RESET
 
 logger = logging.getLogger(__name__)
 
@@ -31,6 +31,14 @@ def send_otp_email(
             f"Hi {full_name},\n\n"
             f"Your Alpha Intern password reset verification code is: {otp_code}\n"
             "This code expires in 5 minutes. If you did not request a password reset, ignore this email.\n\n"
+            "— Alpha Intern Security Team"
+        )
+    elif purpose == PURPOSE_LOGIN:
+        subject = "Alpha Intern — Your Sign-In Code"
+        body = (
+            f"Hi {full_name},\n\n"
+            f"Your Alpha Intern sign-in verification code is: {otp_code}\n"
+            "This code expires in 5 minutes. If you did not attempt to sign in, ignore this email.\n\n"
             "— Alpha Intern Security Team"
         )
     else:

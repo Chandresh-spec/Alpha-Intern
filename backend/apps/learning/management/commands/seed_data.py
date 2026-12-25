@@ -3,13 +3,16 @@
 import os
 
 from django.conf import settings
-from django.contrib.auth.models import Group
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
 from apps.accounts.models import User
-from apps.accounts.services import sync_user_role_group
+from apps.accounts.services import (
+    ensure_role_groups_and_permissions,
+    sync_user_related_profiles,
+    sync_user_role_group,
+)
 from apps.common.cache import invalidate_learning_catalog_caches
 from apps.learning.models import LearningSheet, PublicationStatus, Resource, Subject, Topic
 from apps.roadmaps.models import Roadmap, RoadmapStep
@@ -22,8 +25,7 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         now = timezone.now()
 
-        for group_name in ("Student", "Content Manager", "Admin", "Super Admin"):
-            Group.objects.get_or_create(name=group_name)
+        ensure_role_groups_and_permissions()
 
         subjects_spec = [
             {
@@ -710,12 +712,22 @@ class Command(BaseCommand):
             return
         user = User.objects.create_user(
             email=email,
-            full_name=name,
             password=password,
             role=role,
             can_publish_content=can_publish,
             is_email_verified=True,
             is_staff=role in {User.Role.ADMIN, User.Role.SUPER_ADMIN},
             is_superuser=role == User.Role.SUPER_ADMIN,
+        )
+        parts = name.strip().split(" ", 1)
+        sync_user_related_profiles(
+            user,
+            profile_data={
+                "first_name": parts[0][:75],
+                "last_name": parts[1][:75] if len(parts) > 1 else "",
+                "timezone": "Asia/Kolkata",
+                "bio": "",
+            },
+            student_data={} if role == User.Role.STUDENT else None,
         )
         sync_user_role_group(user)

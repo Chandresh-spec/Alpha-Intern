@@ -1,10 +1,12 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, BookOpen, Search } from "lucide-react";
 import { learningService } from "@/services/learning";
+import { getCourseThumbnail } from "@/lib/temp-course-images";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Progress, Skeleton } from "@/components/ui/progress";
@@ -57,34 +59,54 @@ export default function SubjectsPage() {
         </Card>
       ) : (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((subject) => (
-            <Link key={subject.id} href={`/subjects/${subject.slug}`}>
-              <Card className="flex h-full flex-col justify-between transition-all hover:border-primary/50 hover:shadow-md">
-                <CardHeader>
-                  <div className="flex items-center justify-between">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                      <BookOpen className="h-5 w-5" />
-                    </span>
-                    {subject.completion_percentage !== undefined && (
-                      <span className="text-xs font-semibold text-primary">
-                        {subject.completion_percentage}% complete
-                      </span>
+          {filtered.map((subject) => {
+            const thumbnail = getCourseThumbnail(subject.slug, subject.thumbnail_url);
+
+            return (
+              <Link key={subject.id} href={`/subjects/${subject.slug}`} className="group">
+                <Card className="flex h-full flex-col justify-between overflow-hidden transition-all hover:border-primary/50 hover:shadow-md">
+                  <div>
+                    {thumbnail && (
+                      <div className="relative aspect-video w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
+                        <Image
+                          src={thumbnail}
+                          alt={subject.title}
+                          fill
+                          unoptimized
+                          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                          className="object-cover object-center transition-transform duration-300 group-hover:scale-105"
+                        />
+                      </div>
                     )}
+                    <CardHeader>
+                      <div className="flex items-center justify-between">
+                        <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                          <BookOpen className="h-5 w-5" />
+                        </span>
+                        {subject.completion_percentage !== undefined && (
+                          <span className="text-xs font-semibold text-primary">
+                            {subject.completion_percentage}% complete
+                          </span>
+                        )}
+                      </div>
+                      <CardTitle className="mt-3">{subject.title}</CardTitle>
+                      <CardDescription className="line-clamp-3">
+                        {subject.description}
+                      </CardDescription>
+                    </CardHeader>
                   </div>
-                  <CardTitle className="mt-3">{subject.title}</CardTitle>
-                  <CardDescription className="line-clamp-3">{subject.description}</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  {subject.completion_percentage !== undefined && (
-                    <Progress value={subject.completion_percentage} className="h-1.5" />
-                  )}
-                  <div className="flex items-center text-sm font-medium text-primary">
-                    Open Track <ArrowRight className="ml-1.5 h-4 w-4" />
-                  </div>
-                </CardContent>
-              </Card>
-            </Link>
-          ))}
+                  <CardContent className="space-y-3">
+                    {subject.completion_percentage !== undefined && (
+                      <Progress value={subject.completion_percentage} className="h-1.5" />
+                    )}
+                    <div className="flex items-center text-sm font-medium text-primary">
+                      Open Track <ArrowRight className="ml-1.5 h-4 w-4" />
+                    </div>
+                  </CardContent>
+                </Card>
+              </Link>
+            );
+          })}
         </div>
       )}
     </div>

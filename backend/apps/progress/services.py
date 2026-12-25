@@ -4,6 +4,7 @@ from datetime import date
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from django.conf import settings
+from django.core.exceptions import ObjectDoesNotExist
 from django.db import IntegrityError, transaction
 from django.db.models import F
 from django.utils import timezone
@@ -17,9 +18,12 @@ from apps.progress.models import DailyActivity, LearningActivity, ResourceProgre
 def get_user_local_date(user, dt=None) -> date:
     """Convert UTC timestamp to the student's configured local calendar date (default Asia/Kolkata)."""
     dt = dt or timezone.now()
-    tz_name = getattr(user, "timezone", None) or getattr(
-        settings, "DEFAULT_USER_TIMEZONE", "Asia/Kolkata"
-    )
+    tz_name = None
+    try:
+        tz_name = user.profile.timezone
+    except ObjectDoesNotExist:
+        tz_name = None
+    tz_name = tz_name or getattr(settings, "DEFAULT_USER_TIMEZONE", "Asia/Kolkata")
     try:
         tz = ZoneInfo(tz_name)
     except ZoneInfoNotFoundError:

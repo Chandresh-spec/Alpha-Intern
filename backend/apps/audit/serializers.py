@@ -7,7 +7,7 @@ from apps.audit.models import AuditLog
 
 class AuditLogSerializer(serializers.ModelSerializer):
     actor_email = serializers.EmailField(source="actor.email", read_only=True, default=None)
-    actor_name = serializers.CharField(source="actor.full_name", read_only=True, default=None)
+    actor_name = serializers.SerializerMethodField()
 
     class Meta:
         model = AuditLog
@@ -31,3 +31,8 @@ class AuditLogSerializer(serializers.ModelSerializer):
             "created_at",
         ]
         read_only_fields = fields
+
+    def get_actor_name(self, obj: AuditLog) -> str | None:
+        if obj.actor is None:
+            return None
+        return obj.actor.get_display_name()

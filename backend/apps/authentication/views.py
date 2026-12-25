@@ -17,8 +17,13 @@ from apps.authentication.models import UserSession
 from apps.authentication.serializers import (
     ChangePasswordSerializer,
     ForgotPasswordSerializer,
+    LoginSendOTPSerializer,
     LoginSerializer,
+    LoginVerifyOTPSerializer,
+    RegisterCompleteSerializer,
+    RegisterSendOTPSerializer,
     RegisterSerializer,
+    RegisterVerifyOTPSerializer,
     ResendOTPSerializer,
     ResetPasswordSerializer,
     UserSessionSerializer,
@@ -26,6 +31,7 @@ from apps.authentication.serializers import (
 )
 from apps.authentication.services import (
     change_password,
+    complete_student_registration,
     login_user,
     logout_current_session,
     register_student,
@@ -35,6 +41,10 @@ from apps.authentication.services import (
     revoke_all_user_sessions,
     revoke_single_session,
     safe_refresh_session_tokens,
+    send_login_otp,
+    send_registration_otp,
+    verify_login_otp,
+    verify_registration_otp,
     verify_student_email,
 )
 
@@ -66,6 +76,58 @@ class CSRFTokenView(APIView):
     @method_decorator(ensure_csrf_cookie)
     def get(self, request):
         return Response({"csrfToken": get_token(request)}, status=status.HTTP_200_OK)
+
+
+class RegisterSendOTPView(EnforceCSRFMixin, APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        serializer = RegisterSendOTPSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        result = send_registration_otp(
+            email=serializer.validated_data["email"],
+            request=request,
+        )
+        return Response(result, status=status.HTTP_200_OK)
+
+
+class RegisterVerifyOTPView(EnforceCSRFMixin, APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        serializer = RegisterVerifyOTPSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        result = verify_registration_otp(
+            email=serializer.validated_data["email"],
+            otp_code=serializer.validated_data["otp"],
+            request=request,
+        )
+        return Response(result, status=status.HTTP_200_OK)
+
+
+class RegisterCompleteView(EnforceCSRFMixin, APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        serializer = RegisterCompleteSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user, access_token, refresh_token = complete_student_registration(
+            data=serializer.validated_data,
+            request=request,
+        )
+        response = Response(
+            {
+                "message": "Registration complete! Welcome to Alpha Intern.",
+                "user": UserProfileSerializer(user).data,
+            },
+            status=status.HTTP_201_CREATED,
+        )
+        set_auth_cookies(response, access_token=access_token, refresh_token=refresh_token)
+        get_token(request)
+        return response
 
 
 class RegisterView(EnforceCSRFMixin, APIView):
@@ -112,6 +174,41 @@ class ResendOTPView(EnforceCSRFMixin, APIView):
             request=request,
         )
         return Response(result, status=status.HTTP_200_OK)
+
+
+class LoginSendOTPView(EnforceCSRFMixin, APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        serializer = LoginSendOTPSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        result = send_login_otp(
+            email=serializer.validated_data["email"],
+            request=request,
+        )
+        return Response(result, status=status.HTTP_200_OK)
+
+
+class LoginVerifyOTPView(EnforceCSRFMixin, APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    def post(self, request):
+        serializer = LoginVerifyOTPSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user, access_token, refresh_token = verify_login_otp(
+            email=serializer.validated_data["email"],
+            otp_code=serializer.validated_data["otp"],
+            request=request,
+        )
+        response = Response(
+            {"user": UserProfileSerializer(user).data},
+            status=status.HTTP_200_OK,
+        )
+        set_auth_cookies(response, access_token=access_token, refresh_token=refresh_token)
+        get_token(request)
+        return response
 
 
 class LoginView(EnforceCSRFMixin, APIView):

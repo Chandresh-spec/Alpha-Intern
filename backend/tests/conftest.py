@@ -30,6 +30,18 @@ class InMemorySecurityRedis:
     def ping(self):
         return True
 
+    def get(self, key: str):
+        with self._lock:
+            self._cleanup_kv(key)
+            item = self._kv.get(key)
+            return item[0] if item else None
+
+    def set(self, key: str, value: str, ex: int | None = None):
+        with self._lock:
+            exp = time.time() + ex if ex else float("inf")
+            self._kv[key] = (value, exp)
+        return True
+
     def flushdb(self):
         with self._lock:
             self._hashes.clear()
@@ -110,6 +122,16 @@ class InMemorySecurityRedis:
                     return [0, b"MAX_ATTEMPTS", 0]
                 return [0, b"INVALID", max_attempts - int(entry["attempts"])]
 
+            if "reg_token_key" in script:
+                reg_token_key = keys[0]
+                expected_hash = str(argv[0])
+                self._cleanup_kv(reg_token_key)
+                item = self._kv.get(reg_token_key)
+                if item and item[0] == expected_hash:
+                    self._kv.pop(reg_token_key, None)
+                    return 1
+                return 0
+
             raise NotImplementedError("Unsupported Lua script in fallback")
 
 
@@ -169,7 +191,6 @@ def make_user(db):
     ):
         user = User.objects.create_user(
             email=email,
-            full_name=full_name,
             password=password,
             role=role,
             is_email_verified=is_email_verified,
