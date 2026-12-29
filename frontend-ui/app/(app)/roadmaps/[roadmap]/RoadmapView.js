@@ -156,12 +156,8 @@ export default function RoadmapView({ id }) {
         </div>
       </header>
 
-      {!started ? (
-        <>
-          <p className="muted road-intro">Here&apos;s what&apos;s on this roadmap. Press start and it turns into your road, one module at a time.</p>
-          <ModuleList st={st} done={s.done} cur={-1} />
-        </>
-      ) : (
+      {/* The road shows from the first visit: before Start you stand on module 1. */}
+      {(
         <>
           <div className="view-toggle" role="group" aria-label="View">
             <button type="button" className={view === "road" ? "on" : ""} aria-pressed={view === "road"} onClick={() => setView("road")}>

@@ -237,11 +237,13 @@ export default function Home() {
             <ul className="l-roadmaps">
               {ROADMAPS.map((r) => (
                 <li key={r.id}>
-                  <div>
-                    <b>{r.title}</b>
-                    <span>{roadmapLine(r)}, and so on.</span>
-                  </div>
-                  <span className="l-count">{r.steps.length} steps</span>
+                  <Link href={`/roadmaps/${r.id}`} className="l-roadmap-link">
+                    <div>
+                      <b>{r.title}</b>
+                      <span>{roadmapLine(r)}, and so on.</span>
+                    </div>
+                    <span className="l-count">{r.steps.length} steps &rsaquo;</span>
+                  </Link>
                 </li>
               ))}
             </ul>

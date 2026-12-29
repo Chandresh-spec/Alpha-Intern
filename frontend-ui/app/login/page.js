@@ -1,12 +1,15 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import AuthLayout from "../components/AuthLayout";
 import { logIn, startDemo } from "../lib/store";
+import { afterAuth, withNext } from "../lib/next";
 
 export default function LoginPage() {
   const router = useRouter();
+  const [signupHref, setSignupHref] = useState("/signup");
+  useEffect(() => setSignupHref(withNext("/signup")), []);
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
 
@@ -14,12 +17,12 @@ export default function LoginPage() {
     e.preventDefault();
     const msg = logIn(email);
     if (msg) return setError(msg);
-    router.push("/dashboard");
+    router.push(afterAuth());
   };
 
   const demo = () => {
     startDemo();
-    router.push("/dashboard");
+    router.push(afterAuth());
   };
 
   return (
@@ -47,7 +50,7 @@ export default function LoginPage() {
         Look around with a sample account
       </button>
       <p className="auth-switch">
-        New to Alpha Intern? <Link href="/signup">Create an account</Link>
+        New to Alpha Intern? <Link href={signupHref}>Create an account</Link>
       </p>
       <p className="auth-note">For now you log in with just your email. Passwords or OTP will come later.</p>
     </AuthLayout>

@@ -1,12 +1,15 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import AuthLayout from "../components/AuthLayout";
 import { signUp, validateSignup } from "../lib/store";
+import { afterAuth, withNext } from "../lib/next";
 
 export default function SignupPage() {
   const router = useRouter();
+  const [loginHref, setLoginHref] = useState("/login");
+  useEffect(() => setLoginHref(withNext("/login")), []);
   const [form, setForm] = useState({ name: "", email: "", phone: "" });
   const [errors, setErrors] = useState({});
   const [touched, setTouched] = useState({});
@@ -28,7 +31,7 @@ export default function SignupPage() {
     setTouched({ name: true, email: true, phone: true });
     if (Object.keys(errs).length) return;
     signUp(form);
-    router.push("/dashboard");
+    router.push(afterAuth());
   };
 
   const err = (k) => touched[k] && errors[k];
@@ -57,7 +60,7 @@ export default function SignupPage() {
         <button className="btn btn-primary btn-block btn-lg" type="submit">Create account</button>
       </form>
       <p className="auth-switch">
-        Already have an account? <Link href="/login">Log in</Link>
+        Already have an account? <Link href={loginHref}>Log in</Link>
       </p>
     </AuthLayout>
   );

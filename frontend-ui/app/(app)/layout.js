@@ -20,8 +20,8 @@ export default function AppLayout({ children }) {
   const [menu, setMenu] = useState(false);
 
   useEffect(() => {
-    if (s && !s.loggedIn) router.replace("/login");
-  }, [s, router]);
+    if (s && !s.loggedIn) router.replace(`/login?next=${encodeURIComponent(path)}`);
+  }, [s, router, path]);
   useEffect(() => setMenu(false), [path]);
 
   if (!s || !s.loggedIn) return <div className="app-loading" aria-busy="true" />;
