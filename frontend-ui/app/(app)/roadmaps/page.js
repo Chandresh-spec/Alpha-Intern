@@ -1,18 +1,34 @@
 "use client";
 import Link from "next/link";
 import { Icon } from "../../components/Icons";
-import { Progress } from "../../components/ui";
-import { ROADMAPS, getSubject } from "../../data/catalog";
+import { ROADMAPS } from "../../data/catalog";
+import { ROADMAP_TONE } from "../../data/flavor";
 import { useStore } from "../../lib/store";
-import { formatHours, roadmapState } from "../../lib/derive";
-import PathMap from "./PathMap";
+import { formatHours, isRoadmapStarted, isSheetDone, roadmapState } from "../../lib/derive";
+
+/*
+  One card per roadmap. Every square is a sheet, grouped by module,
+  and the squares fill in as you finish sheets.
+*/
+
+// "Two pointers and sliding window" -> "Two pointers", "DSA: trees and graphs" -> "Trees"
+const shortName = (title) => {
+  const t = title.replace(/^DSA:\s*/i, "").split(/ and |,/)[0].trim();
+  return t.charAt(0).toUpperCase() + t.slice(1);
+};
 
 export default function RoadmapsPage() {
   const s = useStore();
   if (!s) return null;
-  const paths = ROADMAPS.map((rm) => ({ rm, st: roadmapState(rm, s.done) }));
-  const active = paths
-    .filter(({ st }) => st.items.complete > 0 && st.current !== -1)
+
+  const cards = ROADMAPS.map((rm) => {
+    const st = roadmapState(rm, s.done);
+    const state = st.current === -1 ? "done" : isRoadmapStarted(rm, s) ? "progress" : "new";
+    return { rm, st, state, tone: ROADMAP_TONE[rm.id] };
+  });
+  // the roadmap you're furthest into gets the highlight
+  const active = cards
+    .filter((c) => c.state === "progress")
     .sort((a, b) => b.st.items.complete / b.st.items.total - a.st.items.complete / a.st.items.total)[0];
 
   return (
@@ -20,63 +36,64 @@ export default function RoadmapsPage() {
       <header className="page-head">
         <div>
           <h1>Roadmaps</h1>
-          <p className="muted">Pick one and work through it module by module. Every module is a few sheets you already know how to use.</p>
+          <p className="muted">Every square is a sheet. Fill them in, module by module.</p>
         </div>
       </header>
 
-      {active && (
-        <section className="card path-resume" aria-label="Continue where you left off">
-          <div className="path-resume-main">
-            <span className="eyebrow">You&apos;re on</span>
-            <h2>{active.rm.title}</h2>
-            <p className="muted small">
-              Module {active.st.current + 1} of {active.rm.steps.length}: {active.st.steps[active.st.current].title}
-            </p>
-            <PathMap steps={active.st.steps} current={active.st.current} size="md" />
-          </div>
-          <div className="path-resume-next">
-            <span className="muted small">Next sheet</span>
-            <b>{active.st.nextSheet.title}</b>
-            <Link className="btn btn-primary" href={`/subjects/${active.st.nextSheet.subjectId}/${active.st.nextSheet.id}`}>
-              Continue <Icon name="arrow" size={16} />
-            </Link>
-          </div>
-        </section>
-      )}
-
-      <div className="path-grid">
-        {paths.map(({ rm, st }) => {
-          const subjects = [...new Set(st.sheets.map((sh) => sh.subjectId))].map((id) => getSubject(id).code);
-          const state = st.current === -1 ? "done" : st.items.complete > 0 ? "progress" : "new";
+      <div className="rq-grid">
+        {cards.map(({ rm, st, state, tone }) => {
+          const isActive = active && active.rm.id === rm.id;
+          const next = st.nextSheet;
           return (
-            <Link key={rm.id} href={`/roadmaps/${rm.id}`} className="card path-card">
-              <div className="path-card-banner">
-                <div className="path-card-codes">
-                  {subjects.map((c) => <span key={c} className="code-badge code-badge-sm">{c}</span>)}
-                </div>
-                <PathMap steps={st.steps} current={st.current} size="md" />
+            <Link
+              key={rm.id}
+              href={`/roadmaps/${rm.id}`}
+              className={`rq-card${isActive ? " rq-active" : ""}`}
+              style={{ "--tone": tone }}
+            >
+              <div className="rq-top">
+                <span className="rq-level">{rm.level}</span>
+                {isActive ? (
+                  <span className="rq-on">on it</span>
+                ) : (
+                  <span className="rq-count">
+                    {st.sheetsDone} / {st.sheets.length} sheets
+                  </span>
+                )}
               </div>
-              <div className="path-card-body">
-                <div className="path-card-tags">
-                  <span className="path-level">{rm.level}</span>
-                  {state === "progress" && <span className="path-enrolled">In progress</span>}
-                  {state === "done" && <span className="path-enrolled path-enrolled-done"><Icon name="check" size={13} strokeWidth={2.4} /> Completed</span>}
-                </div>
-                <h2>{rm.title}</h2>
-                <p className="muted">{rm.description}</p>
-                <ul className="path-meta">
-                  <li><Icon name="layers" size={15} /> {rm.steps.length} modules</li>
-                  <li><Icon name="book" size={15} /> {st.sheets.length} sheets</li>
-                  <li><Icon name="clock" size={15} /> about {formatHours(st.minutes)}</li>
-                </ul>
+              <h2 className="rq-title">{rm.title}</h2>
+              <p className="rq-desc">{rm.description}</p>
+
+              <div className="rq-squares" aria-label={`${st.sheetsDone} of ${st.sheets.length} sheets done`}>
+                {st.steps.map((step, i) => (
+                  <div key={i} className={`rq-group${i === st.current ? " rq-here" : ""}`} title={step.title}>
+                    <div className="rq-cells">
+                      {step.sheetObjs.map((sh) => (
+                        <i
+                          key={sh.id}
+                          className={isSheetDone(sh, s.done) ? "rq-f" : next && next.id === sh.id ? "rq-n" : ""}
+                        />
+                      ))}
+                    </div>
+                    <small>{shortName(step.title)}</small>
+                  </div>
+                ))}
               </div>
-              <div className="path-card-foot">
-                <div className="path-card-progress">
-                  <Progress value={st.pct} size="sm" tone={state === "done" ? "green" : "blue"} label={`${rm.title} progress`} />
-                  <span className="small muted">{st.stepsDone}/{rm.steps.length} modules</span>
-                </div>
-                <span className="path-card-cta">
-                  {state === "done" ? "Review" : state === "progress" ? "Continue" : "Start"} <Icon name="chevron" size={16} />
+
+              <div className="rq-foot">
+                <span className="rq-next">
+                  {state === "done" ? (
+                    <>All {st.sheets.length} sheets done</>
+                  ) : state === "progress" && next ? (
+                    <>
+                      Next: <b>{next.title}</b>
+                    </>
+                  ) : (
+                    <>~{formatHours(st.minutes)} total · {rm.steps.length} modules</>
+                  )}
+                </span>
+                <span className={`rq-btn${isActive ? " rq-btn-main" : ""}`}>
+                  {state === "done" ? "Review" : state === "progress" ? "Continue" : "Start"} <Icon name="arrow" size={15} />
                 </span>
               </div>
             </Link>

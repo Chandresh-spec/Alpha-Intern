@@ -4,6 +4,7 @@ import SiteFooter from "./components/SiteFooter";
 import NotebookPages from "./components/NotebookPages";
 import { SketchDefs, SketchDesk, SubjectDoodle, Underline, ArrowDown, PaperPlane } from "./components/Sketch";
 import { SUBJECTS, ROADMAPS, subjectSheets } from "./data/catalog";
+import { TAGLINES } from "./data/flavor";
 
 const FAQ = [
   ["Is it actually free?", "Yes, fully. No paid plan, no trial that runs out, and nobody asks for your card."],
@@ -25,15 +26,7 @@ const TIPS = [
   "Only tick what you actually finished. Nobody else sees your tracker, so there's no one to impress.",
 ];
 
-// One line of personality per subject.
-const TAGLINES = {
-  dsa: "the main character of every interview",
-  oops: "classes, but make it make sense",
-  cn: "how your reels actually reach you",
-  os: "what your laptop is doing when the fan goes crazy",
-  dbms: "SELECT * FROM your_future",
-  "system-design": "how you'd build the app you're scrolling",
-};
+
 
 const BEFORE = [
   "43 tabs open, none of them finished",

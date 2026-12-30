@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Icon } from "../../components/Icons";
 import { Progress } from "../../components/ui";
 import { SUBJECTS, subjectSheets } from "../../data/catalog";
+import { TAGLINES } from "../../data/flavor";
 import { useStore } from "../../lib/store";
 import { subjectProgress, subjectSheetsFinished } from "../../lib/derive";
 
@@ -24,7 +25,10 @@ export default function SubjectsPage() {
             <Link key={sub.id} href={`/subjects/${sub.id}`} className="subject-row">
               <span className="code-badge code-badge-lg">{sub.code}</span>
               <div className="subject-row-main">
-                <h2>{sub.name}</h2>
+                <div className="subject-row-title">
+                  <h2>{sub.name}</h2>
+                  <span className="subject-vibe">{TAGLINES[sub.id]}</span>
+                </div>
                 <p className="muted">{sub.description}</p>
                 <span className="muted small">
                   {sub.topics.length} topics, {subjectSheets(sub).length} sheets
