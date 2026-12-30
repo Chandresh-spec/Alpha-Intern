@@ -1,19 +1,61 @@
+"use client";
 // One open spiral notebook: a student's week on the left, today's sheet on the right.
+// Today's list ticks itself off one line at a time, then starts over.
+import { useEffect, useState } from "react";
 
 // Last 10 weeks, Monday to Sunday down each column. 0 = nothing, 3 = a lot.
 const HEAT = "0120310012103120130020130120310102302101310120023112301030120213012300";
 
+const TODAY = [
+  ["watch the video"],
+  ["Valid Palindrome"],
+  ["3Sum"],
+  ["Container With Most Water"],
+  ["Trapping Rain Water", "hard!"],
+];
+
+// Before the script runs (and for anyone with reduced motion): the first three are done.
+const STATIC_DONE = 3;
+const STEP = 1100; // ms between ticks
+const HOLD = 3200; // ms the finished list stays up before it resets
+
 function Box({ done }) {
   return (
     <span className={`np-box${done ? " done" : ""}`} aria-hidden="true">
-      {done && <i>✓</i>}
+      <i>✓</i>
     </span>
   );
 }
 
 export default function NotebookPages() {
+  const [ticked, setTicked] = useState(STATIC_DONE);
+  const [live, setLive] = useState(false);
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let n = 0;
+    let t;
+    setLive(true);
+    setTicked(0);
+    const next = () => {
+      n += 1;
+      setTicked(n);
+      if (n < TODAY.length) t = setTimeout(next, STEP);
+      else
+        t = setTimeout(() => {
+          n = 0;
+          setTicked(0);
+          t = setTimeout(next, 900);
+        }, HOLD);
+    };
+    t = setTimeout(next, 900);
+    return () => clearTimeout(t);
+  }, []);
+
+  const all = ticked === TODAY.length;
+
   return (
-    <div className="nb" aria-label="A student's notebook: this week's plan and today's sheet">
+    <div className={`nb${live ? " nb-live" : ""}`} aria-label="A student's notebook: this week's plan and today's sheet">
       <div className="nb-spread">
         <section className="nb-page">
           <h3>This week</h3>
@@ -33,16 +75,22 @@ export default function NotebookPages() {
 
         <div className="nb-spiral" aria-hidden="true" />
 
-        <section className="nb-page">
+        <section className="nb-page nb-today">
           <h3>Today: two pointers</h3>
           <ul className="np-list">
-            <li className="did"><Box done /><s>watch the video</s></li>
-            <li className="did"><Box done /><s>Valid Palindrome</s></li>
-            <li className="did"><Box done /><s>3Sum</s></li>
-            <li><Box /> Container With Most Water</li>
-            <li><Box /> Trapping Rain Water <em>hard!</em></li>
+            {TODAY.map(([title, note], i) => {
+              const done = i < ticked;
+              return (
+                <li key={title} className={done ? "did" : undefined}>
+                  <Box done={done} />
+                  <span className="np-strike">{title}</span>
+                  {note && <em>{note}</em>}
+                </li>
+              );
+            })}
           </ul>
           <p className="np-aside blue">tick only what you actually solved</p>
+          <span className={`np-nice${all ? " show" : ""}`} aria-hidden="true">nice.</span>
         </section>
       </div>
 

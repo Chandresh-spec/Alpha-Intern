@@ -2,9 +2,12 @@ import Link from "next/link";
 import SiteHeader from "./components/SiteHeader";
 import SiteFooter from "./components/SiteFooter";
 import NotebookPages from "./components/NotebookPages";
-import { SketchDefs, SketchDesk, SubjectDoodle, Underline, ArrowDown, PaperPlane } from "./components/Sketch";
-import { SUBJECTS, ROADMAPS, subjectSheets } from "./data/catalog";
-import { TAGLINES } from "./data/flavor";
+import { DragSticker, TrySheetLink } from "./components/HeroBits";
+import SearchTyping from "./components/SearchTyping";
+import MetroMap from "./components/MetroMap";
+import { SketchDefs, SubjectDoodle, ArrowDown, PaperPlane } from "./components/Sketch";
+import { SUBJECTS, subjectSheets } from "./data/catalog";
+import { SUBJECT_TONE, TAGLINES } from "./data/flavor";
 
 const FAQ = [
   ["Is it actually free?", "Yes, fully. No paid plan, no trial that runs out, and nobody asks for your card."],
@@ -27,27 +30,8 @@ const TIPS = [
 ];
 
 
+const TAPE = ["free forever", "one sheet a day", "no card", "actually finish it", "made by students", "tick it off", "close the tab"];
 
-const BEFORE = [
-  "43 tabs open, none of them finished",
-  "3 playlists, all stopped at episode 4",
-  "a notes file called dsa_final_final_v2",
-  "no idea what you covered last week",
-];
-
-const AFTER = [
-  "one sheet per topic, everything on it",
-  "tick it when it's done, that's it",
-  "a heatmap of the days you showed up",
-  "a roadmap that tells you what's next",
-];
-
-const lower = (t) => (/^[A-Z][a-z]/.test(t) ? t[0].toLowerCase() + t.slice(1) : t);
-
-function roadmapLine(r) {
-  const [a, b, c] = r.steps.map((s) => s.title);
-  return `${a}, then ${lower(b)}, then ${lower(c)}`;
-}
 
 export default function Home() {
   return (
@@ -59,81 +43,99 @@ export default function Home() {
           <div className="container l-hero-grid">
             <div>
               <span className="sticker sticker-lime">placement szn is coming</span>
-              <h1>
-                Stop collecting links.
-                <span>
-                  Start{" "}
-                  <em className="hl">
-                    finishing
-                    <Underline />
-                  </em>{" "}
-                  topics.
-                </span>
+              <h1 className="hero-big">
+                Placement prep you&apos;ll <em className="hero-serif">actually</em>{" "}
+                <b className="hero-circ">
+                  finish.
+                  <svg viewBox="0 0 300 120" preserveAspectRatio="none" aria-hidden="true">
+                    <path d="M40 20 C 120 -6, 270 4, 288 52 C 302 96, 160 118, 70 104 C 0 92, -6 40, 60 18 C 90 8, 140 6, 170 10" pathLength="1" />
+                  </svg>
+                </b>
               </h1>
-              <p className="l-lead">
-                Every placement topic on one sheet: the videos, the problems, the notes. Work through it, tick it off,
-                watch your progress actually move. Free for students.
+              <p className="l-lead hero-lead">
+                One sheet per topic: <b>the video, the problems, the notes</b>, in the right order. Tick it off, close the
+                tab, come back tomorrow. That&apos;s the whole thing.
               </p>
-              <div className="l-actions">
-                <Link href="/signup" className="btn btn-primary btn-lg">Start for free</Link>
-                <Link href="/login" className="btn btn-grey btn-lg">I have an account</Link>
+              <div className="l-actions hero-actions">
+                <Link href="/signup" className="btn btn-primary btn-lg">Start for free &rarr;</Link>
+                <TrySheetLink />
+                <span className="hero-note">no card. no trial. just free.</span>
               </div>
-              <p className="hero-aside">no card, no catch, no 7 day trial.</p>
+              <div className="hero-stickers">
+                <DragSticker className="sticker-mint hs-1">made by students</DragSticker>
+                <DragSticker className="sticker-blue hs-2">0 tabs harmed</DragSticker>
+              </div>
+              <p className="hero-drag-hint">(psst, you can drag those)</p>
             </div>
             <div className="nb-wrap">
-              <span className="sticker sticker-pink sticker-nb1">free. fr.</span>
-              <span className="sticker sticker-white sticker-nb2">0 tabs harmed</span>
+              <DragSticker className="sticker-pink sticker-nb1">free. fr.</DragSticker>
               <NotebookPages />
             </div>
           </div>
         </section>
 
-        <section className="l-section">
-          <div className="container">
-            <span className="kicker">be honest</span>
-            <h2>Your prep right now vs. with a sheet.</h2>
-            <div className="vibe">
-              <div className="vibe-card vibe-before">
-                <span className="vibe-tag">right now</span>
-                <ul>
-                  {BEFORE.map((t) => (
-                    <li key={t}>{t}</li>
-                  ))}
-                </ul>
-              </div>
-              <span className="vibe-arrow" aria-hidden="true">→</span>
-              <div className="vibe-card vibe-after">
-                <span className="vibe-tag">with Alpha Intern</span>
-                <ul>
-                  {AFTER.map((t) => (
-                    <li key={t}>{t}</li>
-                  ))}
-                </ul>
-              </div>
+        <div className="tape" aria-hidden="true">
+          <div className="tape-band"><div className="tape-track">
+            {[0, 1].map((k) => (
+              <span key={k} className="tape-set">
+                {TAPE.map((w) => (
+                  <span key={w}>{w}<i>✶</i></span>
+                ))}
+              </span>
+            ))}
+          </div></div>
+        </div>
+
+        <section className="l-section" id="how">
+          <div className="container sec-rel">
+            <DragSticker className="sticker-yellow ds-tr">tick tick tick</DragSticker>
+            <div className="l-stack-head">
+              <span className="kicker">the whole setup</span>
+              <h2>One sheet per topic.</h2>
+              <p className="l-sub">
+                Open a topic and it&apos;s all there: the videos, some reading, the problems. Finished something? Tick it.
+                Opening a link doesn&apos;t count.
+              </p>
+              <ol className="l-steps" aria-label="How a sheet works">
+                <li><b>1</b> watch</li>
+                <li><b>2</b> solve</li>
+                <li><b>3</b> tick</li>
+              </ol>
+            </div>
+            <div className="shot-wrap l-stack-shot">
+              <p className="scribble scribble-sheet">
+                tick it only when you&apos;re done
+                <ArrowDown />
+              </p>
+              <figure className="shot shot-sheet">
+                <picture>
+                  <source media="(max-width: 640px)" srcSet="/screens/sheet-phone.png" width="750" height="1520" />
+                  <img src="/screens/sheet.png" alt="A learning sheet for Two Pointers with videos, problems and tick boxes" width="1200" height="1128" />
+                </picture>
+              </figure>
             </div>
           </div>
         </section>
 
-        <section className="l-section" id="how">
-          <div className="container">
-            <span className="kicker">the whole setup</span>
-            <h2>One sheet open. That&apos;s it.</h2>
-            <p className="l-sub">Watch it, solve it, tick it. Then the next one.</p>
-            <div className="sk-paper">
-              <SketchDesk />
-              <SketchDesk narrow />
-            </div>
+        <section className="l-section" id="roadmaps">
+          <div className="container sec-rel">
+            <DragSticker className="sticker-pink ds-tr">pick one, any one</DragSticker>
+            <span className="kicker">the plan</span>
+            <h2>No clue where to start? Fair.</h2>
+            <p className="l-sub">Pick a line and ride it stop by stop. Every stop links to the sheets it needs.</p>
+            <MetroMap />
           </div>
         </section>
 
         <section className="l-section" id="subjects">
-          <div className="container">
+          <div className="container sec-rel">
+            <DragSticker className="sticker-lime ds-tr">DSA first. trust.</DragSticker>
             <span className="kicker">what you&apos;ll study</span>
             <h2>Six subjects to start with.</h2>
             <p className="l-sub">The ones that show up in pretty much every placement round.</p>
             <ul className="l-subjects">
               {SUBJECTS.map((s) => (
-                <li key={s.id}>
+                <li key={s.id} style={{ "--tone": SUBJECT_TONE[s.id] }}>
                   <SubjectDoodle id={s.id} />
                   <div>
                     <b>
@@ -149,32 +151,8 @@ export default function Home() {
         </section>
 
         <section className="l-section">
-          <div className="container l-split">
-            <div className="l-copy">
-              <h2>One sheet per topic.</h2>
-              <p>
-                Open a topic and it&apos;s all there: a couple of videos to get it, some reading if you want it, and the
-                problems to practise on.
-              </p>
-              <p>Finished something? Tick it. Opening a link doesn&apos;t count, so your progress is real.</p>
-            </div>
-            <div className="shot-wrap">
-              <p className="scribble scribble-sheet">
-                tick it only when you&apos;re done
-                <ArrowDown />
-              </p>
-              <figure className="shot shot-sheet">
-                <picture>
-                  <source media="(max-width: 640px)" srcSet="/screens/sheet-phone.png" width="750" height="1520" />
-                  <img src="/screens/sheet.png" alt="A learning sheet for Two Pointers with videos, problems and tick boxes" width="1200" height="1128" />
-                </picture>
-              </figure>
-            </div>
-          </div>
-        </section>
-
-        <section className="l-section">
-          <div className="container l-split l-split-rev">
+          <div className="container l-split l-split-rev sec-rel">
+            <DragSticker className="sticker-orange ds-tr">don&apos;t break it</DragSticker>
             <div className="shot-wrap">
               <p className="scribble scribble-heat">
                 every square is a day you studied
@@ -222,24 +200,16 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="l-section" id="roadmaps">
+        <section className="l-section">
           <div className="container">
-            <span className="kicker">the plan</span>
-            <h2>No clue where to start? Fair.</h2>
-            <p className="l-sub">Follow a roadmap. Each step links to the sheets it needs.</p>
-            <ul className="l-roadmaps">
-              {ROADMAPS.map((r) => (
-                <li key={r.id}>
-                  <Link href={`/roadmaps/${r.id}`} className="l-roadmap-link">
-                    <div>
-                      <b>{r.title}</b>
-                      <span>{roadmapLine(r)}, and so on.</span>
-                    </div>
-                    <span className="l-count">{r.steps.length} steps &rsaquo;</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <div className="l-stack-head">
+              <span className="kicker">and the googling</span>
+              <h2>Everyone googles the same five questions.</h2>
+              <p className="l-sub">Here are the straight answers. Each one opens the roadmap or subject that covers it.</p>
+            </div>
+            <div className="gs-center">
+              <SearchTyping />
+            </div>
           </div>
         </section>
 
@@ -273,7 +243,9 @@ export default function Home() {
         </section>
 
         <section className="l-end">
-          <div className="container">
+          <div className="container sec-rel">
+            <DragSticker className="sticker-mint ds-end1">you got this</DragSticker>
+            <DragSticker className="sticker-blue ds-end2">see you tomorrow</DragSticker>
             <PaperPlane />
             <h2>Ok, you&apos;ve scrolled enough.</h2>
             <p>Go open your first sheet. Future you will be thankful.</p>
