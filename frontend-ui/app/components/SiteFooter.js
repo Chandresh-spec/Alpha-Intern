@@ -1,13 +1,12 @@
 import Link from "next/link";
-import { Logo } from "./Icons";
+import { Wordmark } from "./Icons";
 
 export default function SiteFooter() {
   return (
     <footer className="site-footer">
       <div className="container site-footer-row">
         <Link href="/" className="brand">
-          <Logo size={22} />
-          <span>Alpha Intern</span>
+          <Wordmark />
         </Link>
         <nav aria-label="Footer">
           <a href="/#subjects">Subjects</a>

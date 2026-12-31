@@ -54,13 +54,29 @@ export function Icon({ name, size = 18, label, className, strokeWidth = 1.75 }) 
 
 export const TYPE_ICON = { problem: "code", video: "play", docs: "docs", pdf: "pdf", link: "link" };
 
+// The name: the AI mark (a blue A sharing its right leg with an i) plus the wordmark,
+// "alpha" in bold, "intern" in the serif italic, and a blue full stop.
+export function Wordmark() {
+  return (
+    <span className="wordmark">
+      <Logo size={30} />
+      <span className="wordmark-txt">
+        alpha<em>intern</em><i aria-hidden="true">.</i>
+      </span>
+    </span>
+  );
+}
+
 export function Logo({ size = 28 }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
-      <rect width="32" height="32" rx="8" fill="#4f7dff" />
-      <text x="16" y="22.5" textAnchor="middle" fontSize="20" fontWeight="700" fill="#fff" fontFamily="var(--font-body), system-ui, sans-serif">
-        α
-      </text>
+    <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden="true" className="logo-mark">
+      <circle cx="50" cy="50" r="47" fill="#06101f" stroke="#2a2a30" strokeWidth="3" />
+      <g fill="#2f8cf0" transform="translate(10 2.5)">
+        <polygon points="15,72 29,72 53,36 44,36" />
+        <polygon points="33,58 53,58 53,66 28,66" />
+        <rect x="53" y="36" width="12" height="36" />
+        <rect x="54" y="23" width="11" height="11" />
+      </g>
     </svg>
   );
 }

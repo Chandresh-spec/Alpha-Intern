@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Icon, Logo } from "../components/Icons";
+import { Icon, Wordmark } from "../components/Icons";
 import { logOut, useStore } from "../lib/store";
 import { initials } from "../components/ui";
 
@@ -35,8 +35,7 @@ export default function AppLayout({ children }) {
     <div className="app">
       <aside className={`sidebar ${menu ? "open" : ""}`}>
         <Link href="/dashboard" className="brand">
-          <Logo />
-          <span>Alpha Intern</span>
+          <Wordmark />
         </Link>
         <nav className="side-nav" aria-label="App">
           {NAV.map(([label, href, icon]) => {
@@ -66,8 +65,7 @@ export default function AppLayout({ children }) {
       <div className="app-main">
         <header className="app-top">
           <Link href="/dashboard" className="brand">
-            <Logo size={24} />
-            <span>Alpha Intern</span>
+            <Wordmark />
           </Link>
           <Link href="/profile" className="avatar avatar-sm" aria-label="Profile">{initials(s.account.name)}</Link>
         </header>

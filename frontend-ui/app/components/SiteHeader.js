@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Icon, Logo } from "./Icons";
+import { Icon, Wordmark } from "./Icons";
 
 const LINKS = [
   ["Subjects", "/#subjects"],
@@ -48,8 +48,7 @@ export default function SiteHeader() {
       <header className="site-header">
         <div className="container site-header-row">
           <Link href="/" className="brand" aria-label="Alpha Intern home">
-            <Logo size={26} />
-            <span>Alpha Intern</span>
+            <Wordmark />
           </Link>
           <nav className="site-nav" aria-label="Main">
             {LINKS.map(([l, h]) => (

@@ -1,13 +1,12 @@
 import Link from "next/link";
-import { Logo } from "./Icons";
+import { Wordmark } from "./Icons";
 
 export default function AuthLayout({ title, subtitle, children }) {
   return (
     <div className="auth">
       <div className="auth-form-side">
         <Link href="/" className="brand">
-          <Logo size={26} />
-          <span>Alpha Intern</span>
+          <Wordmark />
         </Link>
         <div className="auth-box">
           <h1>{title}</h1>

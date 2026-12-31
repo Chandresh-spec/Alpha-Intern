@@ -91,6 +91,12 @@ input { font: inherit; }
 .icon-btn:hover { color: var(--text); background: var(--panel-2); }
 
 .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; white-space: nowrap; }
+.wordmark { display: inline-flex; align-items: center; gap: 9px; }
+.wordmark .logo-mark { flex: none; }
+.wordmark-txt { display: inline-flex; align-items: baseline; font-size: 22px; font-weight: 800; letter-spacing: -0.04em; line-height: 1; color: var(--text); }
+.wordmark-txt em { margin-left: 3px; font-family: var(--font-serif), Georgia, serif; font-style: italic; font-weight: 400; font-size: 1.08em; letter-spacing: -0.01em; color: var(--muted); }
+.wordmark-txt i { font-style: normal; color: var(--blue); font-weight: 800; }
+.brand:hover .wordmark-txt em { color: var(--text); }
 
 /* ---------- cards & small parts ---------- */
 .card { background: var(--panel); border: 1px solid var(--line-soft); border-radius: var(--radius); padding: 20px; }
@@ -1022,7 +1028,7 @@ details[open] > summary .topic-caret { transform: rotate(180deg); }
 .rq-count { font-size: 13px; color: var(--faint); }
 .rq-on { font-family: var(--font-hand), cursive; font-size: 21px; font-weight: 700; color: var(--tone); line-height: 1; }
 .rq-title { margin-top: 12px; font-size: 20px; letter-spacing: -0.01em; }
-.rq-desc { margin: 6px 0 18px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+.rq-desc { margin: 6px 0 12px; color: var(--muted); font-size: 14px; line-height: 1.5; }
 .rq-squares { display: flex; flex-wrap: wrap; gap: 12px 10px; }
 .rq-group { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .rq-cells { display: flex; gap: 3px; }
@@ -1037,6 +1043,35 @@ details[open] > summary .topic-caret { transform: rotate(180deg); }
 .rq-btn { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; padding: 9px 16px; border-radius: 9px; background: var(--panel-3); color: var(--text); font-size: 14px; font-weight: 600; }
 .rq-btn-main { background: var(--blue); color: #fff; }
 .rq-card:hover .rq-btn:not(.rq-btn-main) { background: color-mix(in srgb, var(--tone) 22%, var(--panel-3)); }
+
+/* roadmaps: colour even before anything is done, and a nudge for new students */
+.rq-card { position: relative; overflow: hidden; }
+.rq-card::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--tone); opacity: 0.85; }
+.rq-level { background: color-mix(in srgb, var(--tone) 16%, transparent); color: var(--tone); }
+.rq-cells i { background: color-mix(in srgb, var(--tone) 13%, var(--panel-3)); }
+.rq-new .rq-group small { color: var(--muted); }
+.rq-pick { border-color: color-mix(in srgb, var(--tone) 55%, var(--line)); background: linear-gradient(160deg, color-mix(in srgb, var(--tone) 10%, var(--panel)) 0%, var(--panel) 55%); }
+.rq-welcome { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 18px; padding: 22px 24px; border-radius: 16px; border: 1px dashed color-mix(in srgb, var(--tone) 55%, var(--line)); background: color-mix(in srgb, var(--tone) 7%, var(--panel)); }
+.rq-welcome h2 { font-size: 20px; letter-spacing: -0.01em; }
+.rq-welcome p.muted { margin-top: 4px; font-size: 14px; }
+.rq-welcome p.muted b { color: var(--text); }
+.rq-welcome-hand { font-family: var(--font-hand), cursive; font-size: 23px; font-weight: 600; color: #f2a65a; line-height: 1.1; transform: rotate(-1deg); margin-bottom: 4px; }
+.rq-welcome .btn { flex-shrink: 0; display: inline-flex; gap: 6px; align-items: center; }
+@media (max-width: 640px) {
+  .rq-welcome { flex-direction: column; align-items: flex-start; padding: 18px 16px; gap: 14px; }
+  .rq-welcome .btn { width: 100%; justify-content: center; }
+}
+@media (prefers-reduced-motion: no-preference) {
+}
+@keyframes rq-blink { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--tone) 12%, transparent); } }
+
+/* roadmaps: the next few stops, handwritten (replaces the squares) */
+.rq-route { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0; margin: 0 0 16px; font-family: var(--font-hand), cursive; font-size: 20px; font-weight: 600; line-height: 1.5; color: #d4d4d8; }
+.rq-stop { white-space: nowrap; }
+.rq-stop > i { margin: 0 7px; font-style: normal; color: var(--tone); font-family: var(--font-body), sans-serif; font-size: 14px; font-weight: 700; }
+.rq-route span.is-here { color: #fff; background: linear-gradient(transparent 55%, color-mix(in srgb, var(--tone) 50%, transparent) 55%, color-mix(in srgb, var(--tone) 50%, transparent) 90%, transparent 90%); }
+.rq-route span.is-done { color: var(--faint); text-decoration: line-through; text-decoration-color: var(--tone); text-decoration-thickness: 2px; }
+.rq-route em { margin-left: 10px; font-style: normal; font-size: 17px; color: var(--faint); }
 
 @media (max-width: 1100px) { .rq-grid { grid-template-columns: 1fr; } }
 @media (max-width: 640px) {
